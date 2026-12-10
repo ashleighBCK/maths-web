@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>重量的認識：小學生互動天平探索樂園</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Canvas Confetti CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Fluent Hand/Rounded Style -->
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Zen Maru Gothic', sans-serif, system-ui;
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            touch-action: manipulation;
+        }
+
+        /* Balance Beam CSS Smooth Physics Animation */
+        .balance-beam-container {
+            transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-origin: 200px 110px;
+        }
+
+        .pan-left, .pan-right {
+            transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-origin: top center;
+        }
+
+        /* Bounce Animation */
+        @keyframes gentle-bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-bounce-gentle {
+            animation: gentle-bounce 2s infinite ease-in-out;
+        }
+
+        /* Pulse Glow */
+        .glow-button {
+            box-shadow: 0 0 15px rgba(255, 184, 0, 0.6);
+        }
+
+        /* Custom Scrollbar for fruit bar */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 flex flex-col justify-between select-none pb-6">
+
+    <!-- Header / Navbar -->
+    <header class="bg-white/90 backdrop-blur border-b-4 border-amber-300 sticky top-0 z-50 px-4 py-3 shadow-md">
+        <div class="max-w-5xl mx-auto flex flex-wrap justify-between items-center gap-2">
+            <!-- Title & Badge -->
+            <div class="flex items-center gap-3">
+                <div class="bg-amber-400 text-amber-950 p-2.5 rounded-2xl shadow-inner animate-bounce-gentle">
+                    <i class="fa-solid fa-scale-balanced text-2xl md:text-3xl"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-xl md:text-2xl font-black text-slate-800 tracking-wide">重量的認識</h1>
+                        <span class="bg-amber-100 text-amber-800 text-xs font-bold px-2.5 py-0.5 rounded-full border border-amber-300">小三數學</span>
+                    </div>
+                    <p class="text-xs md:text-sm text-slate-500 font-bold">小學生互動天平探索樂園 🎈</p>
+                </div>
+            </div>
+
+            <!-- Score & Sound Control -->
+            <div class="flex items-center gap-3">
+                <div class="bg-amber-50 border-2 border-amber-300 px-4 py-1.5 rounded-full flex items-center gap-2 shadow-sm">
+                    <span class="text-xl">⭐</span>
+                    <span class="text-slate-600 font-bold text-sm">星星:</span>
+                    <span id="star-count" class="text-xl font-black text-amber-600">0</span>
+                </div>
+                <button id="sound-toggle" onclick="toggleSound()" class="w-10 h-10 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-full flex items-center justify-center border-2 border-slate-300 transition-all">
+                    <i id="sound-icon" class="fa-solid fa-volume-high text-lg"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Navigation Tabs -->
+    <nav class="max-w-5xl mx-auto w-full px-4 mt-4">
+        <div class="grid grid-cols-5 gap-1.5 sm:gap-3 bg-slate-200/80 p-1.5 rounded-2xl border-2 border-slate-300 text-xs md:text-base font-bold text-center">
+            <button onclick="switchTab('lab')" id="tab-lab" class="tab-btn active bg-sky-500 text-white shadow-md py-2.5 rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center gap-1">
+                <span class="text-base sm:text-lg">⚖️</span> <span>天平實驗室</span>
+            </button>
+            <button onclick="switchTab('quiz1')" id="tab-quiz1" class="tab-btn bg-white text-slate-600 hover:bg-slate-100 py-2.5 rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center gap-1">
+                <span class="text-base sm:text-lg">1</span> <span>看圖判斷</span>
+            </button>
+            <button onclick="switchTab('quiz2')" id="tab-quiz2" class="tab-btn bg-white text-slate-600 hover:bg-slate-100 py-2.5 rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center gap-1">
+                <span class="text-base sm:text-lg">2</span> <span>動手擺放</span>
+            </button>
+            <button onclick="switchTab('quiz3')" id="tab-quiz3" class="tab-btn bg-white text-slate-600 hover:bg-slate-100 py-2.5 rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center gap-1">
+                <span class="text-base sm:text-lg">3</span> <span>最重與最輕</span>
+            </button>
+            <button onclick="switchTab('leaderboard')" id="tab-leaderboard" class="tab-btn bg-white text-slate-600 hover:bg-slate-100 py-2.5 rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center gap-1">
+                <span class="text-base sm:text-lg">🏆</span> <span>排行榜</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content Container -->
+    <main class="max-w-5xl mx-auto w-full px-4 my-4 flex-grow">
+
+        <!-- ================= 1. 天平實驗室 (Lab Tab) ================= -->
+        <section id="sec-lab" class="tab-content bg-white rounded-3xl p-4 md:p-6 shadow-xl border-4 border-sky-100 relative">
+            <div class="flex justify-between items-center mb-2">
+                <h2 class="text-lg md:text-xl font-black text-sky-700 flex items-center gap-2">
+                    <i class="fa-solid fa-flask"></i> 互動天平自由實驗室
+                </h2>
+                <button onclick="resetLab()" class="bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold px-3 py-1.5 rounded-xl text-xs sm:text-sm border border-rose-300 transition-all flex items-center gap-1">
+                    <i class="fa-solid fa-rotate-left"></i> 清空天平
+                </button>
+            </div>
+
+            <!-- Title Prompt -->
+            <div class="text-center my-2">
+                <p class="text-xl md:text-2xl font-black text-amber-600 animate-pulse">快把物件放到天平吧!</p>
+            </div>
+
+            <!-- Canvas/SVG Scale Interactive Viewport -->
+            <div class="bg-sky-50 rounded-2xl p-4 border-2 border-sky-200 relative overflow-hidden min-h-[300px] flex items-center justify-center">
+                <!-- SVG Balance Scale -->
+                <svg id="lab-scale-svg" class="w-full max-w-[500px] h-auto drop-shadow-md" viewBox="0 0 400 300">
+                    <!-- Base Stand -->
+                    <path d="M 160 280 L 240 280 L 220 220 L 180 220 Z" fill="#64748b" />
+                    <rect x="192" y="110" width="16" height="120" rx="8" fill="#475569" />
+                    <!-- Center Pivot Indicator -->
+                    <circle cx="200" cy="110" r="14" fill="#f59e0b" stroke="#d97706" stroke-width="3" />
+
+                    <!-- Rotating Beam Container -->
+                    <g id="lab-beam" class="balance-beam-container">
+                        <!-- Main Bar -->
+                        <rect x="30" y="104" width="340" height="12" rx="6" fill="#fbbf24" stroke="#d97706" stroke-width="2" />
+                        
+                        <!-- Left String & Pan -->
+                        <g id="lab-left-pan-group" class="pan-left">
+                            <line x1="50" y1="110" x2="20" y2="190" stroke="#94a3b8" stroke-width="2" />
+                            <line x1="50" y1="110" x2="80" y2="190" stroke="#94a3b8" stroke-width="2" />
+                            <!-- Pan Dish -->
+                            <path d="M 10 190 Q 50 215 90 190 Z" fill="#38bdf8" stroke="#0284c7" stroke-width="3" />
+                            <!-- Drop Target Left Overlay -->
+                            <rect id="drop-target-left" x="0" y="120" width="100" height="80" fill="transparent" class="cursor-pointer" onclick="handlePanClick('left')" />
+                            <!-- SVG Slot for Left Fruit -->
+                            <g id="lab-fruit-left-slot" transform="translate(25, 140)"></g>
+                        </g>
+
+                        <!-- Right String & Pan -->
+                        <g id="lab-right-pan-group" class="pan-right">
+                            <line x1="350" y1="110" x2="320" y2="190" stroke="#94a3b8" stroke-width="2" />
+                            <line x1="350" y1="110" x2="380" y2="190" stroke="#94a3b8" stroke-width="2" />
+                            <!-- Pan Dish -->
+                            <path d="M 310 190 Q 350 215 390 190 Z" fill="#38bdf8" stroke="#0284c7" stroke-width="3" />
+                            <!-- Drop Target Right Overlay -->
+                            <rect id="drop-target-right" x="300" y="120" width="100" height="80" fill="transparent" class="cursor-pointer" onclick="handlePanClick('right')" />
+                            <!-- SVG Slot for Right Fruit -->
+                            <g id="lab-fruit-right-slot" transform="translate(325, 140)"></g>
+                        </g>
+                    </g>
+                </svg>
+
+                <!-- Placement Helper Toast -->
+                <div id="lab-status-toast" class="absolute bottom-3 left-1/2 -translate-x-1/2 bg-white/90 backdrop-blur px-4 py-1.5 rounded-full border border-sky-300 text-sky-800 text-xs md:text-sm font-bold shadow-sm">
+                    💡 點擊下方水果，再點擊天平盤放置！
+                </div>
+            </div>
+
+            <!-- Fruit Selection Dock -->
+            <div class="mt-4">
+                <p class="text-xs font-bold text-slate-500 mb-2">點擊選擇水果放置到天平：</p>
+                <div id="fruit-dock" class="flex gap-2 overflow-x-auto pb-2 pt-1 no-scrollbar">
+                    <!-- Fruit Buttons Populated dynamically -->
+                </div>
+            </div>
+
+            <!-- Key Teaching Tip -->
+            <div class="mt-4 bg-amber-50 p-3 rounded-2xl border border-amber-200 text-xs md:text-sm text-amber-900 flex items-center gap-2">
+                <span class="text-lg">📌</span>
+                <span><strong>學習小提示：</strong>天平<strong>向下沉</strong>代表較【重】，<strong>向上升</strong>代表較【輕】，維持<strong>水平</strong>代表【一樣重】！</span>
+            </div>
+        </section>
+
+        <!-- ================= 2. 1 看圖判斷 (Quiz 1) ================= -->
+        <section id="sec-quiz1" class="tab-content hidden bg-white rounded-3xl p-4 md:p-6 shadow-xl border-4 border-amber-100">
+            <div class="flex justify-between items-center mb-4">
+                <span class="bg-amber-100 text-amber-800 font-bold px-3 py-1 rounded-full text-xs">關卡一：看圖比較</span>
+                <span id="q1-progress" class="text-xs font-bold text-slate-400">問題 1 / 2</span>
+            </div>
+
+            <h3 id="q1-title" class="text-base md:text-lg font-black text-slate-800 mb-4">面向螢幕觀察天平，選擇正確的答案：</h3>
+
+            <!-- Dynamic Graphic Display -->
+            <div class="bg-amber-50/50 rounded-2xl p-4 border border-amber-200 flex justify-center mb-6">
+                <svg id="q1-svg" class="w-full max-w-[400px] h-auto drop-shadow" viewBox="0 0 400 240"></svg>
+            </div>
+
+            <!-- Interactive Options -->
+            <div id="q1-options" class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+                <!-- Buttons injected by JS -->
+            </div>
+
+            <!-- Feedback Box -->
+            <div id="q1-feedback" class="hidden p-4 rounded-2xl text-sm font-bold border"></div>
+
+            <!-- Next Button -->
+            <div class="mt-4 flex justify-end">
+                <button id="q1-next-btn" onclick="nextQ1()" class="hidden bg-amber-500 hover:bg-amber-600 text-white font-black px-6 py-2.5 rounded-xl text-sm shadow-md transition-all">
+                    下一題 ➔
+                </button>
+            </div>
+        </section>
+
+        <!-- ================= 3. 2 動手擺放 (Quiz 2) ================= -->
+        <section id="sec-quiz2" class="tab-content hidden bg-white rounded-3xl p-4 md:p-6 shadow-xl border-4 border-emerald-100">
+            <div class="flex justify-between items-center mb-4">
+                <span class="bg-emerald-100 text-emerald-800 font-bold px-3 py-1 rounded-full text-xs">關卡二：動手擺放測驗</span>
+                <span id="q2-progress" class="text-xs font-bold text-slate-400">操作題 1 / 2</span>
+            </div>
+
+            <h3 id="q2-prompt" class="text-base md:text-lg font-black text-slate-800 mb-2">請按按鈕將檸檬和青蘋果放在天平上:</h3>
+
+            <!-- Action Buttons with Image ONLY (No text as requested) -->
+            <div class="flex justify-center gap-4 mb-4">
+                <button id="q2-btn-a" onclick="placeQ2Fruit('a')" class="bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-300 p-3 rounded-2xl shadow-sm transition-all transform active:scale-95 flex items-center justify-center">
+                    <g id="q2-icon-a"></g>
+                </button>
+                <button id="q2-btn-b" onclick="placeQ2Fruit('b')" class="bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-300 p-3 rounded-2xl shadow-sm transition-all transform active:scale-95 flex items-center justify-center">
+                    <g id="q2-icon-b"></g>
+                </button>
+            </div>
+
+            <!-- Animated Scale Container -->
+            <div class="bg-emerald-50/50 rounded-2xl p-4 border border-emerald-200 flex justify-center mb-4">
+                <svg id="q2-svg" class="w-full max-w-[400px] h-auto drop-shadow" viewBox="0 0 400 240"></svg>
+            </div>
+
+            <!-- Question & Answer choices -->
+            <div id="q2-question-box" class="hidden">
+                <p id="q2-question-text" class="text-center font-black text-slate-700 mb-3 text-base md:text-lg">觀察天平狀態：檸檬比青蘋果_______？</p>
+                <div id="q2-options" class="grid grid-cols-3 gap-3 mb-4">
+                    <button onclick="checkQ2('輕', this)" class="q2-opt-btn bg-white hover:bg-emerald-50 border-2 border-emerald-300 font-black py-3 rounded-xl text-emerald-800 shadow-sm transition-all">輕</button>
+                    <button onclick="checkQ2('重', this)" class="q2-opt-btn bg-white hover:bg-emerald-50 border-2 border-emerald-300 font-black py-3 rounded-xl text-emerald-800 shadow-sm transition-all">重</button>
+                    <button onclick="checkQ2('一樣重', this)" class="q2-opt-btn bg-white hover:bg-emerald-50 border-2 border-emerald-300 font-black py-3 rounded-xl text-emerald-800 shadow-sm transition-all">一樣重</button>
+                </div>
+            </div>
+
+            <!-- Feedback -->
+            <div id="q2-feedback" class="hidden p-4 rounded-2xl text-sm font-bold border"></div>
+
+            <div class="mt-4 flex justify-end">
+                <button id="q2-next-btn" onclick="nextQ2()" class="hidden bg-emerald-500 hover:bg-emerald-600 text-white font-black px-6 py-2.5 rounded-xl text-sm shadow-md transition-all">
+                    下一題 ➔
+                </button>
+            </div>
+        </section>
+
+        <!-- ================= 4. 3 最重與最輕 (Quiz 3) ================= -->
+        <section id="sec-quiz3" class="tab-content hidden bg-white rounded-3xl p-4 md:p-6 shadow-xl border-4 border-purple-100">
+            <div class="flex justify-between items-center mb-4">
+                <span class="bg-purple-100 text-purple-800 font-bold px-3 py-1 rounded-full text-xs">關卡三：看圖找出「最重」與「最輕」</span>
+                <span id="q3-progress" class="text-xs font-bold text-slate-400">邏輯推理 1 / 2</span>
+            </div>
+
+            <h3 class="text-base md:text-lg font-black text-slate-800 mb-3">面向螢幕觀察以下兩幅天平圖，推斷哪種水果最重？哪種最輕？</h3>
+
+            <!-- Two Comparison Diagrams Side-by-Side -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <!-- Diagram 1 -->
+                <div class="bg-purple-50/50 p-3 rounded-2xl border border-purple-200 text-center">
+                    <span class="bg-purple-200 text-purple-900 text-xs font-bold px-2 py-0.5 rounded-md mb-1 inline-block">圖一</span>
+                    <svg id="q3-svg-1" class="w-full h-auto max-h-[160px]" viewBox="0 0 300 180"></svg>
+                    <p id="q3-label-1" class="mt-1 font-black text-xs md:text-sm text-purple-900 bg-purple-100/80 py-1 rounded-lg border border-purple-200"></p>
+                </div>
+                <!-- Diagram 2 -->
+                <div class="bg-purple-50/50 p-3 rounded-2xl border border-purple-200 text-center">
+                    <span class="bg-purple-200 text-purple-900 text-xs font-bold px-2 py-0.5 rounded-md mb-1 inline-block">圖二</span>
+                    <svg id="q3-svg-2" class="w-full h-auto max-h-[160px]" viewBox="0 0 300 180"></svg>
+                    <p id="q3-label-2" class="mt-1 font-black text-xs md:text-sm text-purple-900 bg-purple-100/80 py-1 rounded-lg border border-purple-200"></p>
+                </div>
+            </div>
+
+            <!-- Answer Selections -->
+            <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3 mb-4">
+                <div class="flex flex-wrap items-center gap-3">
+                    <span class="font-black text-sm text-slate-700 min-w-[110px]">👑 最重的水果是：</span>
+                    <div id="q3-heavy-select" class="flex flex-wrap gap-2"></div>
+                </div>
+                <hr class="border-slate-200">
+                <div class="flex flex-wrap items-center gap-3">
+                    <span class="font-black text-sm text-slate-700 min-w-[110px]">🎈 最輕的水果是：</span>
+                    <div id="q3-light-select" class="flex flex-wrap gap-2"></div>
+                </div>
+            </div>
+
+            <!-- Submit Button & Feedback -->
+            <button id="q3-submit-btn" onclick="submitQ3()" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-black py-3 rounded-xl text-base shadow-md transition-all">
+                提交推理答案 ➔
+            </button>
+
+            <div id="q3-feedback" class="hidden mt-4 p-4 rounded-2xl text-sm font-bold border"></div>
+
+            <div class="mt-4 flex justify-end">
+                <button id="q3-next-btn" onclick="nextQ3()" class="hidden bg-purple-600 hover:bg-purple-700 text-white font-black px-6 py-2.5 rounded-xl text-sm shadow-md transition-all">
+                    下一題 ➔
+                </button>
+            </div>
+        </section>
+
+        <!-- ================= 5. 排行榜 (Leaderboard Tab) ================= -->
+        <section id="sec-leaderboard" class="tab-content hidden bg-white rounded-3xl p-4 md:p-6 shadow-xl border-4 border-amber-200">
+            <div class="text-center mb-6">
+                <h2 class="text-2xl font-black text-amber-600 flex items-center justify-center gap-2">
+                    🏆 小能手天平排行榜
+                </h2>
+                <p class="text-xs text-slate-500 font-bold mt-1">登錄你的好成績！</p>
+            </div>
+
+            <!-- Save Score Form -->
+            <div class="bg-amber-50 p-4 rounded-2xl border border-amber-200 mb-6 flex flex-col sm:flex-row gap-3 items-center justify-between">
+                <div class="flex items-center gap-2 w-full sm:w-auto">
+                    <label class="font-black text-sm text-slate-700 whitespace-nowrap">你的名字：</label>
+                    <input type="text" id="player-name-input" placeholder="輸入名字 (例如：小明)" class="px-4 py-2 rounded-xl border-2 border-amber-300 focus:outline-none focus:border-amber-500 w-full font-bold text-sm">
+                </div>
+                <button onclick="saveScore()" class="w-full sm:w-auto bg-amber-500 hover:bg-amber-600 text-white font-black px-5 py-2.5 rounded-xl text-sm shadow transition-all whitespace-nowrap">
+                    💾 儲存目前的分數 (<span id="save-score-val">0</span>星)
+                </button>
+            </div>
+
+            <!-- Leaderboard List -->
+            <div class="space-y-2" id="leaderboard-list">
+                <!-- Populated dynamically -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Global Footer -->
+    <footer class="text-center text-xs text-slate-400 font-bold py-2">
+        面向螢幕時，天平向下沉代表比較【重】，向上升代表比較【輕】，維持水平代表【一樣重】！
+    </footer>
+
+    <!-- JavaScript Logic -->
+    <script>
+        /*************************************************************
+         * 1. DATA STRUCTURES & FRUIT WEIGHT DEFINITIONS
+         * Hierarchy: 梨(11) > 火龍果(10) > 芒果(9) > 青蘋果(8) > 橙(7) 
+         *            > 蘋果(6) > 檸檬(5) > 奇異果(4) > 布冧(3) 
+         *            > 草莓(2) = 荔枝(2)
+         * (Soy milk/豆奶 completely deleted)
+         *************************************************************/
+        const FRUITS = {
+            pear: { name: '梨', weight: 11, color: '#eab308', svg: createFruitSVG('pear') },
+            dragonfruit: { name: '火龍果', weight: 10, color: '#f43f5e', svg: createFruitSVG('dragonfruit') },
+            mango: { name: '芒果', weight: 9, color: '#f59e0b', svg: createFruitSVG('mango') },
+            greenapple: { name: '青蘋果', weight: 8, color: '#84cc16', svg: createFruitSVG('greenapple') },
+            orange: { name: '橙', weight: 7, color: '#f97316', svg: createFruitSVG('orange') },
+            apple: { name: '蘋果', weight: 6, color: '#ef4444', svg: createFruitSVG('apple') },
+            lemon: { name: '檸檬', weight: 5, color: '#facc15', svg: createFruitSVG('lemon') },
+            kiwi: { name: '奇異果', weight: 4, color: '#78350f', svg: createFruitSVG('kiwi') },
+            plum: { name: '布冧', weight: 3, color: '#7e22ce', svg: createFruitSVG('plum') },
+            strawberry: { name: '草莓', weight: 2, color: '#f43f5e', svg: createFruitSVG('strawberry') },
+            lychee: { name: '荔枝', weight: 2, color: '#9f1239', svg: createFruitSVG('lychee') }
+        };
+
+        // Global State
+        let userStars = 0;
+        let soundEnabled = true;
+        let selectedFruitKey = null;
+        let labLeftFruit = null;
+        let labRightFruit = null;
+
+        // Web Audio API Synthesizer
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) audioCtx = new AudioCtx();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                const now = audioCtx.currentTime;
+
+                if (type === 'correct') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    osc.frequency.exponentialRampToValueAtTime(659.25, now + 0.1); // E5
+                    osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.2); // G5
+                    gain.gain.setValueAtTime(0.3, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+                } else if (type === 'wrong') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(220, now); // A3
+                    osc.frequency.setValueAtTime(174.61, now + 0.15); // F3
+                    gain.gain.setValueAtTime(0.3, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+                } else if (type === 'drop') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(300, now);
+                    osc.frequency.exponentialRampToValueAtTime(150, now + 0.1);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+                    osc.start(now);
+                    osc.stop(now + 0.12);
+                }
+            } catch (e) {
+                console.log("Audio not supported or blocked");
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('sound-icon');
+            icon.className = soundEnabled ? "fa-solid fa-volume-high text-lg" : "fa-solid fa-volume-xmark text-lg text-rose-500";
+        }
+
+        function addStars(count) {
+            userStars += count;
+            document.getElementById('star-count').innerText = userStars;
+            document.getElementById('save-score-val').innerText = userStars;
+        }
+
+        /*************************************************************
+         * 2. SVG CARTOON ASSET GENERATOR WITH CUTE EXPRESSIONS
+         *************************************************************/
+        function createFruitSVG(key, size = 50) {
+            const faces = `<circle cx="20" cy="22" r="2" fill="#000"/><circle cx="30" cy="22" r="2" fill="#000"/><path d="M 22 27 Q 25 30 28 27" stroke="#000" stroke-width="1.5" fill="none"/>`;
+            let shape = '';
+
+            switch(key) {
+                case 'pear':
+                    shape = `<path d="M 25 8 C 15 8 15 22 10 32 C 5 42 12 48 25 48 C 38 48 45 42 40 32 C 35 22 35 8 25 8 Z" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>
+                             <path d="M 25 8 Q 28 3 32 4" stroke="#78350f" stroke-width="2" fill="none"/>`;
+                    break;
+                case 'dragonfruit':
+                    shape = `<ellipse cx="25" cy="28" rx="18" ry="20" fill="#f43f5e" stroke="#be123c" stroke-width="2"/>
+                             <path d="M 12 18 Q 8 10 16 14 M 38 18 Q 42 10 34 14 M 25 10 Q 25 2 28 8" stroke="#10b981" stroke-width="2.5" fill="none"/>`;
+                    break;
+                case 'mango':
+                    shape = `<path d="M 20 10 C 35 8 42 22 38 36 C 34 48 18 48 12 36 C 6 22 10 12 20 10 Z" fill="#fbbf24" stroke="#d97706" stroke-width="2"/>`;
+                    break;
+                case 'greenapple':
+                    shape = `<circle cx="25" cy="28" r="18" fill="#84cc16" stroke="#4d7c0f" stroke-width="2"/>
+                             <path d="M 25 10 Q 28 4 32 6" stroke="#78350f" stroke-width="2" fill="none"/>
+                             <path d="M 25 10 Q 30 12 32 8" fill="#22c55e"/>`;
+                    break;
+                case 'orange':
+                    shape = `<circle cx="25" cy="28" r="18" fill="#f97316" stroke="#c2410c" stroke-width="2"/>
+                             <circle cx="25" cy="11" r="2" fill="#65a30d"/>`;
+                    break;
+                case 'apple':
+                    shape = `<circle cx="25" cy="28" r="18" fill="#ef4444" stroke="#b91c1c" stroke-width="2"/>
+                             <path d="M 25 10 Q 28 4 32 6" stroke="#78350f" stroke-width="2" fill="none"/>`;
+                    break;
+                case 'lemon':
+                    shape = `<ellipse cx="25" cy="28" rx="20" ry="14" fill="#fde047" stroke="#ca8a04" stroke-width="2"/>`;
+                    break;
+                case 'kiwi':
+                    shape = `<ellipse cx="25" cy="28" rx="16" ry="19" fill="#a16207" stroke="#713f12" stroke-width="2"/>`;
+                    break;
+                case 'plum':
+                    shape = `<circle cx="25" cy="28" r="17" fill="#9333ea" stroke="#581c87" stroke-width="2"/>`;
+                    break;
+                case 'strawberry':
+                    shape = `<path d="M 10 20 C 10 10 40 10 40 20 C 40 38 25 48 25 48 C 25 48 10 38 10 20 Z" fill="#f43f5e" stroke="#9f1239" stroke-width="2"/>
+                             <path d="M 15 14 Q 25 18 35 14" stroke="#22c55e" stroke-width="3" fill="none"/>`;
+                    break;
+                case 'lychee':
+                    shape = `<circle cx="25" cy="30" r="15" fill="#be123c" stroke="#881337" stroke-width="2" stroke-dasharray="3,2"/>
+                             <path d="M 25 15 L 25 8" stroke="#78350f" stroke-width="2"/>`;
+                    break;
+            }
+
+            return `<svg width="${size}" height="${size}" viewBox="0 0 50 50" class="inline-block">${shape}${faces}</svg>`;
+        }
+
+        /*************************************************************
+         * 3. TAB NAVIGATION SYSTEM
+         *************************************************************/
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = 'tab-btn bg-white text-slate-600 hover:bg-slate-100 py-2.5 rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center gap-1';
+            });
+
+            document.getElementById(`sec-${tabId}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-${tabId}`);
+            activeBtn.className = 'tab-btn active bg-sky-500 text-white shadow-md py-2.5 rounded-xl transition-all flex flex-col sm:flex-row items-center justify-center gap-1';
+
+            if (tabId === 'quiz1') initQ1();
+            if (tabId === 'quiz2') initQ2();
+            if (tabId === 'quiz3') initQ3();
+            if (tabId === 'leaderboard') renderLeaderboard();
+        }
+
+        /*************************************************************
+         * 4. TAB 1: 天平實驗室 (Interactive Balance Lab)
+         *************************************************************/
+        function initLab() {
+            const dock = document.getElementById('fruit-dock');
+            dock.innerHTML = '';
+
+            Object.keys(FRUITS).forEach(key => {
+                const f = FRUITS[key];
+                const btn = document.createElement('button');
+                btn.className = 'fruit-select-btn bg-white hover:bg-sky-50 border-2 border-slate-200 hover:border-sky-400 p-2 rounded-2xl flex flex-col items-center min-w-[72px] transition-all transform active:scale-95 shadow-sm';
+                btn.id = `dock-${key}`;
+                btn.onclick = () => selectFruitForLab(key);
+                btn.innerHTML = `
+                    ${f.svg}
+                    <span class="text-xs font-black text-slate-700 mt-1">${f.name}</span>
+                `;
+                dock.appendChild(btn);
+            });
+
+            updateLabScale();
+        }
+
+        function selectFruitForLab(key) {
+            playSound('drop');
+            selectedFruitKey = key;
+            document.querySelectorAll('.fruit-select-btn').forEach(b => b.classList.remove('border-sky-500', 'bg-sky-100', 'ring-2', 'ring-sky-300'));
+            document.getElementById(`dock-${key}`).classList.add('border-sky-500', 'bg-sky-100', 'ring-2', 'ring-sky-300');
+            document.getElementById('lab-status-toast').innerText = `👉 已選擇【${FRUITS[key].name}】，請點擊天平左邊或右邊放置！`;
+        }
+
+        function handlePanClick(side) {
+            if (!selectedFruitKey) {
+                document.getElementById('lab-status-toast').innerText = `⚠️ 請先在下方點擊選擇一種水果！`;
+                return;
+            }
+
+            playSound('drop');
+            if (side === 'left') labLeftFruit = selectedFruitKey;
+            if (side === 'right') labRightFruit = selectedFruitKey;
+
+            updateLabScale();
+        }
+
+        function resetLab() {
+            playSound('drop');
+            labLeftFruit = null;
+            labRightFruit = null;
+            selectedFruitKey = null;
+            document.querySelectorAll('.fruit-select-btn').forEach(b => b.classList.remove('border-sky-500', 'bg-sky-100', 'ring-2', 'ring-sky-300'));
+            document.getElementById('lab-status-toast').innerText = `💡 點擊下方水果，再點擊天平盤放置！`;
+            updateLabScale();
+        }
+
+        function updateLabScale() {
+            const beam = document.getElementById('lab-beam');
+            const leftPanGroup = document.getElementById('lab-left-pan-group');
+            const rightPanGroup = document.getElementById('lab-right-pan-group');
+            const leftSlot = document.getElementById('lab-fruit-left-slot');
+            const rightSlot = document.getElementById('lab-fruit-right-slot');
+
+            // Set Slot SVG Icons
+            leftSlot.innerHTML = labLeftFruit ? FRUITS[labLeftFruit].svg : '';
+            rightSlot.innerHTML = labRightFruit ? FRUITS[labRightFruit].svg : '';
+
+            let angle = 0;
+            if (labLeftFruit || labRightFruit) {
+                const wLeft = labLeftFruit ? FRUITS[labLeftFruit].weight : 0;
+                const wRight = labRightFruit ? FRUITS[labRightFruit].weight : 0;
+
+                if (wLeft > wRight) angle = -15; // Left sinks
+                else if (wRight > wLeft) angle = 15; // Right sinks
+                else angle = 0; // Balanced
+            }
+
+            beam.style.transform = `rotate(${angle}deg)`;
+            leftPanGroup.style.transform = `rotate(${-angle}deg)`;
+            rightPanGroup.style.transform = `rotate(${-angle}deg)`;
+        }
+
+        /*************************************************************
+         * 5. TAB 2: 1 看圖判斷 (Visual Judgment Quiz)
+         *************************************************************/
+        const Q1_DATA = [
+            {
+                // Question 1: Apple vs Orange (Apple Left, Orange Right). Orange heavier (橙 > 蘋果) -> Right sinks
+                leftKey: 'apple',
+                rightKey: 'orange',
+                title: '觀察天平，蘋果和橙哪一個較重？',
+                options: [
+                    { text: '蘋果比橙輕', correct: true },
+                    { text: '蘋果比橙重', correct: false },
+                    { text: '蘋果和橙一樣重', correct: false }
+                ]
+            },
+            {
+                // Question 2: Apple vs Kiwi (Apple Left, Kiwi Right). Apple heavier (蘋果 > 奇異果) -> Left sinks
+                leftKey: 'apple',
+                rightKey: 'kiwi',
+                title: '觀察天平，蘋果和奇異果哪一個較重？',
+                options: [
+                    { text: '蘋果比奇異果重', correct: true },
+                    { text: '蘋果比奇異果輕', correct: false },
+                    { text: '蘋果和奇異果一樣重', correct: false }
+                ]
+            }
+        ];
+
+        let q1Index = 0;
+
+        function initQ1() {
+            q1Index = 0;
+            renderQ1();
+        }
+
+        function renderQ1() {
+            const data = Q1_DATA[q1Index];
+            document.getElementById('q1-progress').innerText = `問題 ${q1Index + 1} / ${Q1_DATA.length}`;
+            document.getElementById('q1-title').innerText = data.title;
+            document.getElementById('q1-feedback').classList.add('hidden');
+            document.getElementById('q1-next-btn').classList.add('hidden');
+
+            // Render SVG Scale
+            const wLeft = FRUITS[data.leftKey].weight;
+            const wRight = FRUITS[data.rightKey].weight;
+            let angle = wLeft > wRight ? -15 : (wRight > wLeft ? 15 : 0);
+
+            const svg = document.getElementById('q1-svg');
+            svg.innerHTML = renderStaticScaleSVG(data.leftKey, data.rightKey, angle);
+
+            // Render Options (NO "左邊" or "右邊" as requested)
+            const optsContainer = document.getElementById('q1-options');
+            optsContainer.innerHTML = '';
+
+            data.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'q1-opt-btn bg-white hover:bg-amber-50 border-2 border-amber-300 font-black py-3 px-4 rounded-2xl text-amber-900 shadow-sm transition-all text-sm md:text-base';
+                btn.innerText = opt.text;
+                btn.onclick = () => checkQ1(opt.correct, btn);
+                optsContainer.appendChild(btn);
+            });
+        }
+
+        function checkQ1(isCorrect, clickedBtn) {
+            const feedback = document.getElementById('q1-feedback');
+            document.querySelectorAll('.q1-opt-btn').forEach(b => b.disabled = true);
+
+            if (isCorrect) {
+                playSound('correct');
+                confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
+                clickedBtn.classList.add('bg-emerald-500', 'text-white', 'border-emerald-600');
+                feedback.className = 'p-4 rounded-2xl text-sm font-bold border bg-emerald-50 text-emerald-800 border-emerald-300';
+                feedback.innerHTML = '✨ 完全正確！做得好！天平向下沉的一端代表較重。';
+                addStars(10);
+            } else {
+                playSound('wrong');
+                clickedBtn.classList.add('bg-rose-500', 'text-white', 'border-rose-600');
+                feedback.className = 'p-4 rounded-2xl text-sm font-bold border bg-rose-50 text-rose-800 border-rose-300';
+                feedback.innerHTML = '❌ 你的答案錯了，記住:較重的水果，天平是下沉的；較輕的水果，天平是上升的。';
+            }
+
+            feedback.classList.remove('hidden');
+            document.getElementById('q1-next-btn').classList.remove('hidden');
+        }
+
+        function nextQ1() {
+            q1Index++;
+            if (q1Index < Q1_DATA.length) {
+                renderQ1();
+            } else {
+                alert('🎉 恭喜完成關卡一！獲得星星獎勵！');
+                switchTab('quiz2');
+            }
+        }
+
+        /*************************************************************
+         * 6. TAB 3: 2 動手擺放 (Interactive Placement Quiz)
+         *************************************************************/
+        const Q2_DATA = [
+            {
+                fruitA: 'lemon',
+                fruitB: 'greenapple',
+                prompt: '請按按鈕將檸檬和青蘋果放在天平上:',
+                questionText: '觀察天平狀態: 檸檬比青蘋果_______？',
+                correctOption: '輕' // Green Apple is heavier -> Green Apple side sinks, Lemon rises -> Lemon is lighter
+            },
+            {
+                fruitA: 'strawberry',
+                fruitB: 'lychee',
+                prompt: '請按按鈕將草莓和荔枝放在天平上:',
+                questionText: '觀察天平狀態: 草莓和荔枝_______？',
+                correctOption: '一樣重' // Strawberry = Lychee -> Horizontal
+            }
+        ];
+
+        let q2Index = 0;
+        let q2Placed = false;
+
+        function initQ2() {
+            q2Index = 0;
+            renderQ2();
+        }
+
+        function renderQ2() {
+            const data = Q2_DATA[q2Index];
+            q2Placed = false;
+
+            document.getElementById('q2-progress').innerText = `操作題 ${q2Index + 1} / ${Q2_DATA.length}`;
+            document.getElementById('q2-prompt').innerText = data.prompt;
+            document.getElementById('q2-question-text').innerText = data.questionText;
+
+            // Render Icon Buttons with NO TEXT (Images only)
+            document.getElementById('q2-icon-a').innerHTML = FRUITS[data.fruitA].svg;
+            document.getElementById('q2-icon-b').innerHTML = FRUITS[data.fruitB].svg;
+
+            document.getElementById('q2-btn-a').disabled = false;
+            document.getElementById('q2-btn-b').disabled = false;
+
+            // Blank Scale
+            document.getElementById('q2-svg').innerHTML = renderStaticScaleSVG(null, null, 0);
+
+            // Reset buttons state
+            document.querySelectorAll('.q2-opt-btn').forEach(b => {
+                b.disabled = false;
+                b.className = 'q2-opt-btn bg-white hover:bg-emerald-50 border-2 border-emerald-300 font-black py-3 rounded-xl text-emerald-800 shadow-sm transition-all';
+            });
+
+            document.getElementById('q2-question-box').classList.add('hidden');
+            document.getElementById('q2-feedback').classList.add('hidden');
+            document.getElementById('q2-next-btn').classList.add('hidden');
+        }
+
+        function placeQ2Fruit(btnType) {
+            playSound('drop');
+            const data = Q2_DATA[q2Index];
+            q2Placed = true;
+
+            // Place Fruit A on Left, Fruit B on Right
+            const wLeft = FRUITS[data.fruitA].weight;
+            const wRight = FRUITS[data.fruitB].weight;
+            let angle = wLeft > wRight ? -15 : (wRight > wLeft ? 15 : 0);
+
+            document.getElementById('q2-svg').innerHTML = renderStaticScaleSVG(data.fruitA, data.fruitB, angle);
+
+            document.getElementById('q2-btn-a').disabled = true;
+            document.getElementById('q2-btn-b').disabled = true;
+
+            document.getElementById('q2-question-box').classList.remove('hidden');
+        }
+
+        function checkQ2(choice, clickedBtn) {
+            const data = Q2_DATA[q2Index];
+            const feedback = document.getElementById('q2-feedback');
+            document.querySelectorAll('.q2-opt-btn').forEach(b => b.disabled = true);
+
+            if (choice === data.correctOption) {
+                playSound('correct');
+                confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
+                clickedBtn.className = 'q2-opt-btn bg-emerald-500 text-white font-black py-3 rounded-xl shadow-md border-2 border-emerald-600';
+                feedback.className = 'p-4 rounded-2xl text-sm font-bold border bg-emerald-50 text-emerald-800 border-emerald-300';
+                feedback.innerHTML = '✨ 完全正確！天平觀察得非常仔細！';
+                addStars(10);
+            } else {
+                playSound('wrong');
+                clickedBtn.className = 'q2-opt-btn bg-rose-500 text-white font-black py-3 rounded-xl shadow-md border-2 border-rose-600';
+                feedback.className = 'p-4 rounded-2xl text-sm font-bold border bg-rose-50 text-rose-800 border-rose-300';
+                feedback.innerHTML = '❌ 不對喔！向上升的一端代表比較輕，下沉代表比較重，平衡代表一樣重！';
+            }
+
+            feedback.classList.remove('hidden');
+            document.getElementById('q2-next-btn').classList.remove('hidden');
+        }
+
+        function nextQ2() {
+            q2Index++;
+            if (q2Index < Q2_DATA.length) {
+                renderQ2();
+            } else {
+                alert('🎉 恭喜完成關卡二！你太棒了！');
+                switchTab('quiz3');
+            }
+        }
+
+        /*************************************************************
+         * 7. TAB 4: 3 最重與最輕 (Heaviest & Lightest)
+         *************************************************************/
+        const Q3_DATA = [
+            {
+                // Q3.1: Pear vs Dragonfruit, Dragonfruit vs Mango
+                // Pear > Dragonfruit > Mango
+                // Correct: Heaviest = Pear (梨), Lightest = Mango (芒果)
+                diag1: { left: 'dragonfruit', right: 'pear', label: '梨比火龍果重', angle: 15 },
+                diag2: { left: 'dragonfruit', right: 'mango', label: '火龍果比芒果重', angle: -15 },
+                options: ['pear', 'dragonfruit', 'mango'],
+                correctHeavy: 'pear',
+                correctLight: 'mango',
+                hint: '火龍果比芒果重，但梨又比火龍果更重喔！'
+            },
+            {
+                // Q3.2: Lemon vs Kiwi, Kiwi vs Plum
+                // Lemon > Kiwi > Plum
+                // Correct: Heaviest = Lemon (檸檬), Lightest = Plum (布冧)
+                diag1: { left: 'lemon', right: 'kiwi', label: '檸檬比奇異果重', angle: -15 },
+                diag2: { left: 'kiwi', right: 'plum', label: '奇異果比布冧重', angle: -15 },
+                options: ['lemon', 'kiwi', 'plum'],
+                correctHeavy: 'lemon',
+                correctLight: 'plum',
+                hint: '奇異果比布冧重，但檸檬又比奇異果更重喔！'
+            }
+        ];
+
+        let q3Index = 0;
+        let selectedHeavy = null;
+        let selectedLight = null;
+
+        function initQ3() {
+            q3Index = 0;
+            renderQ3();
+        }
+
+        function renderQ3() {
+            const data = Q3_DATA[q3Index];
+            selectedHeavy = null;
+            selectedLight = null;
+
+            document.getElementById('q3-progress').innerText = `邏輯推理 ${q3Index + 1} / ${Q3_DATA.length}`;
+            document.getElementById('q3-label-1').innerText = data.diag1.label;
+            document.getElementById('q3-label-2').innerText = data.diag2.label;
+
+            // Render SVGs
+            document.getElementById('q3-svg-1').innerHTML = renderStaticScaleSVG(data.diag1.left, data.diag1.right, data.diag1.angle);
+            document.getElementById('q3-svg-2').innerHTML = renderStaticScaleSVG(data.diag2.left, data.diag2.right, data.diag2.angle);
+
+            // Render Selection Buttons
+            const heavyBox = document.getElementById('q3-heavy-select');
+            const lightBox = document.getElementById('q3-light-select');
+            heavyBox.innerHTML = '';
+            lightBox.innerHTML = '';
+
+            data.options.forEach(key => {
+                const f = FRUITS[key];
+
+                // Heavy button
+                const btnH = document.createElement('button');
+                btnH.className = 'q3-h-btn bg-white hover:bg-amber-50 border-2 border-slate-300 font-bold px-3.5 py-2 rounded-2xl text-slate-800 text-xs md:text-sm flex items-center gap-1.5 transition-all transform active:scale-95';
+                btnH.id = `q3-h-${key}`;
+                btnH.onclick = () => selectQ3Choice('heavy', key);
+                btnH.innerHTML = `${f.svg} <span>${f.name}</span>`;
+                heavyBox.appendChild(btnH);
+
+                // Light button
+                const btnL = document.createElement('button');
+                btnL.className = 'q3-l-btn bg-white hover:bg-sky-50 border-2 border-slate-300 font-bold px-3.5 py-2 rounded-2xl text-slate-800 text-xs md:text-sm flex items-center gap-1.5 transition-all transform active:scale-95';
+                btnL.id = `q3-l-${key}`;
+                btnL.onclick = () => selectQ3Choice('light', key);
+                btnL.innerHTML = `${f.svg} <span>${f.name}</span>`;
+                lightBox.appendChild(btnL);
+            });
+
+            document.getElementById('q3-submit-btn').disabled = false;
+            document.getElementById('q3-feedback').classList.add('hidden');
+            document.getElementById('q3-next-btn').classList.add('hidden');
+        }
+
+        function selectQ3Choice(type, key) {
+            playSound('drop');
+            if (type === 'heavy') {
+                selectedHeavy = key;
+                document.querySelectorAll('.q3-h-btn').forEach(b => {
+                    b.className = 'q3-h-btn bg-white hover:bg-amber-50 border-2 border-slate-300 font-bold px-3.5 py-2 rounded-2xl text-slate-800 text-xs md:text-sm flex items-center gap-1.5 transition-all transform active:scale-95';
+                });
+                const activeBtn = document.getElementById(`q3-h-${key}`);
+                if (activeBtn) {
+                    activeBtn.className = 'q3-h-btn bg-amber-400 border-4 border-amber-600 font-black px-4 py-2 rounded-2xl text-amber-950 text-xs md:text-sm flex items-center gap-1.5 transition-all transform scale-110 shadow-lg ring-4 ring-amber-200';
+                }
+            } else {
+                selectedLight = key;
+                document.querySelectorAll('.q3-l-btn').forEach(b => {
+                    b.className = 'q3-l-btn bg-white hover:bg-sky-50 border-2 border-slate-300 font-bold px-3.5 py-2 rounded-2xl text-slate-800 text-xs md:text-sm flex items-center gap-1.5 transition-all transform active:scale-95';
+                });
+                const activeBtn = document.getElementById(`q3-l-${key}`);
+                if (activeBtn) {
+                    activeBtn.className = 'q3-l-btn bg-sky-400 border-4 border-sky-600 font-black px-4 py-2 rounded-2xl text-sky-950 text-xs md:text-sm flex items-center gap-1.5 transition-all transform scale-110 shadow-lg ring-4 ring-sky-200';
+                }
+            }
+        }
+
+        function submitQ3() {
+            if (!selectedHeavy || !selectedLight) {
+                alert('請先選擇【最重】和【最輕】的水果！');
+                return;
+            }
+
+            const data = Q3_DATA[q3Index];
+            const feedback = document.getElementById('q3-feedback');
+
+            if (selectedHeavy === data.correctHeavy && selectedLight === data.correctLight) {
+                playSound('correct');
+                confetti({ particleCount: 60, spread: 70, origin: { y: 0.7 } });
+                feedback.className = 'p-4 rounded-2xl text-sm font-bold border bg-emerald-50 text-emerald-800 border-emerald-300';
+                feedback.innerHTML = `✨ 太聰明了！推理完全正確！最重的是【${FRUITS[data.correctHeavy].name}】，最輕的是【${FRUITS[data.correctLight].name}】！`;
+                addStars(15);
+            } else {
+                playSound('wrong');
+                feedback.className = 'p-4 rounded-2xl text-sm font-bold border bg-rose-50 text-rose-800 border-rose-300';
+                feedback.innerHTML = `❌ 再觀察一下圖解喔！${data.hint}`;
+            }
+
+            feedback.classList.remove('hidden');
+            document.getElementById('q3-submit-btn').disabled = true;
+            document.getElementById('q3-next-btn').classList.remove('hidden');
+        }
+
+        function nextQ3() {
+            q3Index++;
+            if (q3Index < Q3_DATA.length) {
+                renderQ3();
+            } else {
+                alert('🏆 太棒了！您已順利完成所有挑戰！快去排行榜登錄成績吧！');
+                switchTab('leaderboard');
+            }
+        }
+
+        /*************************************************************
+         * 8. LEADERBOARD SYSTEM (LocalStorage)
+         *************************************************************/
+        function renderLeaderboard() {
+            const list = document.getElementById('leaderboard-list');
+            const scores = JSON.parse(localStorage.getItem('balance_scale_scores') || '[]');
+
+            // Default preset scores if empty
+            if (scores.length === 0) {
+                scores.push({ name: '小明', stars: 65, date: '2026-11-10' });
+                scores.push({ name: '小華', stars: 50, date: '2026-11-11' });
+                scores.push({ name: '一心', stars: 35, date: '2026-11-09' });
+            }
+
+            scores.sort((a, b) => b.stars - a.stars);
+
+            list.innerHTML = '';
+            scores.forEach((item, idx) => {
+                const medal = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : '🎖️'));
+                const div = document.createElement('div');
+                div.className = 'bg-white p-3.5 rounded-2xl border-2 border-slate-200 flex justify-between items-center shadow-sm';
+                div.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">${medal}</span>
+                        <span class="font-black text-slate-700 text-base">${item.name}</span>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <span class="font-black text-amber-600 text-sm md:text-base">${item.stars} 星星 ⭐</span>
+                        <span class="text-xs font-bold text-slate-400">${item.date}</span>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        function saveScore() {
+            const nameInput = document.getElementById('player-name-input');
+            const name = nameInput.value.trim() || '無名小英雄';
+
+            const scores = JSON.parse(localStorage.getItem('balance_scale_scores') || '[]');
+            const today = new Date().toISOString().split('T')[0];
+
+            scores.push({ name: name, stars: userStars, date: today });
+            localStorage.setItem('balance_scale_scores', JSON.stringify(scores));
+
+            alert(`🎉 成功儲存 ${name} 的分數 (${userStars} 星)！`);
+            renderLeaderboard();
+        }
+
+        /*************************************************************
+         * 9. SVG HELPER FOR STATIC SCALES
+         *************************************************************/
+        function renderStaticScaleSVG(leftKey, rightKey, angle = 0) {
+            const leftSvg = leftKey ? FRUITS[leftKey].svg : '';
+            const rightSvg = rightKey ? FRUITS[rightKey].svg : '';
+
+            return `
+            <svg viewBox="0 0 400 240" class="w-full h-auto">
+                <!-- Base -->
+                <path d="M 160 220 L 240 220 L 220 170 L 180 170 Z" fill="#64748b" />
+                <rect x="192" y="80" width="16" height="100" rx="8" fill="#475569" />
+                <circle cx="200" cy="80" r="12" fill="#f59e0b" />
+
+                <!-- Rotating Beam -->
+                <g transform="rotate(${angle}, 200, 80)">
+                    <rect x="40" y="75" width="320" height="10" rx="5" fill="#fbbf24" stroke="#d97706" stroke-width="2" />
+                    
+                    <!-- Left Pan Group -->
+                    <g transform="rotate(${-angle}, 50, 80)">
+                        <line x1="50" y1="80" x2="20" y2="150" stroke="#94a3b8" stroke-width="2" />
+                        <line x1="50" y1="80" x2="80" y2="150" stroke="#94a3b8" stroke-width="2" />
+                        <path d="M 10 150 Q 50 175 90 150 Z" fill="#38bdf8" stroke="#0284c7" stroke-width="3" />
+                        <g transform="translate(25, 105)">${leftSvg}</g>
+                    </g>
+
+                    <!-- Right Pan Group -->
+                    <g transform="rotate(${-angle}, 350, 80)">
+                        <line x1="350" y1="80" x2="320" y2="150" stroke="#94a3b8" stroke-width="2" />
+                        <line x1="350" y1="80" x2="380" y2="150" stroke="#94a3b8" stroke-width="2" />
+                        <path d="M 310 150 Q 350 175 390 150 Z" fill="#38bdf8" stroke="#0284c7" stroke-width="3" />
+                        <g transform="translate(325, 105)">${rightSvg}</g>
+                    </g>
+                </g>
+            </svg>`;
+        }
+
+        // Initialize on load
+        window.onload = function() {
+            initLab();
+        };
+    </script>
+</body>
+</html>
